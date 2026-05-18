@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -51,6 +48,15 @@ class DefaultFirebaseOptions {
         );
     }
   }
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyCMX7SQxclyPRtDSSXSzh_PwMYeHoI7YCs',
+    appId: '1:1020676406072:android:0bfec7f53b9f154b1e5fcd',
+    messagingSenderId: '1020676406072',
+    projectId: 'smart-checkpoint-app-e4ef1',
+    authDomain: 'smart-checkpoint-app-e4ef1.firebaseapp.com',
+    storageBucket: 'smart-checkpoint-app-e4ef1.firebasestorage.app',
+  );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCMX7SQxclyPRtDSSXSzh_PwMYeHoI7YCs',
