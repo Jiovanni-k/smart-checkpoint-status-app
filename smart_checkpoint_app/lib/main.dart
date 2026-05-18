@@ -6,6 +6,7 @@ import 'providers/app_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/admin_screen.dart';
+import 'themes/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,12 +24,10 @@ class SmartCheckpointApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Smart Checkpoint',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.lightTheme, // REPLACE the old ThemeData block with this
         routes: {
           '/': (_) => const AuthGate(),
+          '/login': (_) => const LoginScreen(), // ADD this route
           '/home': (_) => const HomeScreen(),
           '/admin': (_) => const AdminScreen(),
         },
