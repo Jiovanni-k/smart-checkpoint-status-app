@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1020676406072",
+    "project_id": "smart-checkpoint-app-e4ef1",
+    "storage_bucket": "smart-checkpoint-app-e4ef1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1020676406072:android:0bfec7f53b9f154b1e5fcd",
+        "android_client_info": {
+          "package_name": "com.example.smart_checkpoint_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1020676406072-s3b49jfng1j4g8kllvr77otkdhll28nm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMX7SQxclyPRtDSSXSzh_PwMYeHoI7YCs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1020676406072-s3b49jfng1j4g8kllvr77otkdhll28nm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
