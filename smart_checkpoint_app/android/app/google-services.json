@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1020676406072-bo0nhng975o5627h7pa2vf77os8o8qvb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.smart_checkpoint_app",
+            "certificate_hash": "0500bc913b665ce9ed6610769a3d408a19c18f7d"
+          }
+        },
+        {
           "client_id": "1020676406072-s3b49jfng1j4g8kllvr77otkdhll28nm.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "1020676406072-s3b49jfng1j4g8kllvr77otkdhll28nm.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1020676406072-bbv8m8u70vsfd67chmbesjjarvmm5bmp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.smartCheckpointApp"
+              }
             }
           ]
         }
