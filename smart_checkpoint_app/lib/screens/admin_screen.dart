@@ -9,6 +9,7 @@ import '../providers/app_provider.dart';
 import 'add_by_coordinates_screen.dart';
 import 'add_by_map_tap_screen.dart';
 import 'manage_checkpoints_screen.dart';
+import 'admin_override_screen.dart';
 
 class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
@@ -103,6 +104,17 @@ class AdminScreen extends StatelessWidget {
                     builder: (_) => const ManageCheckpointsScreen()),
               ),
             ),
+            // Navigation card 4: Override Status (quickly override entrance/exit without going through the full manage screen)
+            _AdminNavCard(
+  icon: Icons.tune_outlined,
+  title: 'Override Status',
+  subtitle: 'Instantly override entrance or exit status for any checkpoint',
+  color: Colors.purple,
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const AdminOverrideScreen()),
+  ),
+),
           ],
         ),
       ),
