@@ -149,7 +149,11 @@ class _HomeScreenState extends State<HomeScreen> {
           position: LatLng(cp.latitude, cp.longitude),
           icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(cp)),
           infoWindow: InfoWindow(title: cp.name),
-          onTap: () => showCheckpointBottomSheet(context, cp),
+          onTap: () => showCheckpointBottomSheet(
+            context,
+            cp,
+            isAdmin: context.read<AppProvider>().isAdmin,
+          ),
         );
       }).toSet();
     });
