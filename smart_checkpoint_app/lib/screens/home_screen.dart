@@ -19,8 +19,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   GoogleMapController? _mapController;
   Set<Marker> _markers = {};
-
-  // For live snackbar comparison
   Map<String, Checkpoint> _previousState = {};
 
   static const LatLng _nablus = LatLng(32.2211, 35.2544);
@@ -42,20 +40,19 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         showDialog(
           context: context,
-          builder:
-              (_) => AlertDialog(
-                title: const Text('Location Required'),
-                content: const Text(
-                  'This app needs location access to show your position on the map. '
-                  'Please enable it in your device settings.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('OK'),
-                  ),
-                ],
+          builder: (_) => AlertDialog(
+            title: const Text('Location Required'),
+            content: const Text(
+              'This app needs location access to show your position on the map. '
+              'Please enable it in your device settings.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
               ),
+            ],
+          ),
         );
       }
       return;
@@ -82,7 +79,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onCheckpointsUpdate(List<Checkpoint> checkpoints) {
-    // --- Live SnackBar logic ---
     if (_previousState.isNotEmpty) {
       for (final cp in checkpoints) {
         final prev = _previousState[cp.id];
@@ -91,9 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (prev.entranceStatus != cp.entranceStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                '${cp.name} — Entrance changed to ${cp.entranceStatus}',
-              ),
+              content: Text('${cp.name} — Entrance changed to ${cp.entranceStatus}'),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -101,9 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (prev.exitStatus != cp.exitStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                '${cp.name} — Exit changed to ${cp.exitStatus}',
-              ),
+              content: Text('${cp.name} — Exit changed to ${cp.exitStatus}'),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -111,10 +103,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    // Update previous state map
     _previousState = {for (final cp in checkpoints) cp.id: cp};
 
-    // --- Rebuild markers ---
     setState(() {
       _markers = checkpoints.map((cp) {
         return Marker(
@@ -134,6 +124,55 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }).toSet();
     });
+  }
+
+  void _showAddCheckpointDialog(LatLng latLng) {
+    final nameController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add Checkpoint'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Location: ${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)}',
+              style: const TextStyle(fontSize: 13, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: 'Checkpoint Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isEmpty) return;
+              FirestoreService().addCheckpoint(
+                name: nameController.text.trim(),
+                latitude: latLng.latitude,
+                longitude: latLng.longitude,
+              );
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Checkpoint added ✅')),
+              );
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -164,7 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
         stream: FirestoreService().getCheckpointsStream(),
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            // Schedule the update after the current build frame
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _onCheckpointsUpdate(snapshot.data!);
             });
@@ -180,13 +218,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 myLocationEnabled: true,
                 myLocationButtonEnabled: true,
                 markers: _markers,
+                onLongPress: isAdmin ? _showAddCheckpointDialog : null, // 👈 added
                 onMapCreated: (controller) {
                   _mapController = controller;
                   _requestLocationAndMove();
                 },
               ),
-
-              // Map Legend
               Positioned(
                 bottom: 100,
                 left: 12,
@@ -208,14 +245,14 @@ class _MapLegend extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.85),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        children: const [
+        children: [
           _LegendItem(color: Colors.green, label: 'All Open'),
           SizedBox(height: 6),
           _LegendItem(color: Colors.red, label: 'Has Closed'),
