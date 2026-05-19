@@ -5,7 +5,6 @@
 // of the standout marker legend feature.
 
 import 'package:flutter/material.dart';
-import '../themes/app_theme.dart';
 
 class MapLegend extends StatelessWidget {
   const MapLegend({super.key});
@@ -15,7 +14,7 @@ class MapLegend extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AdminColors.surface(context).withValues(alpha: 0.92),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
@@ -31,7 +30,11 @@ class MapLegend extends StatelessWidget {
         children: [
           const Text(
             'Legend',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 6),
           _LegendRow(color: Colors.green, label: 'All Open'),
@@ -63,7 +66,10 @@ class _LegendRow extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Colors.black87),
+          ),
         ],
       ),
     );
