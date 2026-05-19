@@ -1,17 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../models/checkpoint_model.dart';
-import '../providers/app_provider.dart';
-import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../services/auth_service.dart';
+import '../providers/app_provider.dart';
 import '../widgets/checkpoint_bottom_sheet.dart';
-import '../widgets/map_legend.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,200 +17,134 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const CameraPosition _initialCameraPosition = CameraPosition(
-    target: LatLng(32.2211, 35.2544),
-    zoom: 13.0,
-  );
-
-  final FirestoreService _firestoreService = FirestoreService();
-  late final Stream<List<Checkpoint>> _checkpointStream;
-  final Map<String, Checkpoint> _previousCheckpoints = {};
-
   GoogleMapController? _mapController;
-  Set<Marker> _markers = <Marker>{};
-  StreamSubscription<List<Checkpoint>>? _checkpointSubscription;
-  bool _hasRequestedLocation = false;
+  Set<Marker> _markers = {};
+
+  // For live snackbar comparison
+  Map<String, Checkpoint> _previousState = {};
+
+  static const LatLng _nablus = LatLng(32.2211, 35.2544);
 
   @override
   void initState() {
     super.initState();
-    _checkpointStream = _firestoreService.getCheckpointsStream();
-    _checkpointSubscription = _checkpointStream.listen(_handleCheckpointChanges);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _requestAndCenterLocation();
-    });
+    _requestLocationAndMove();
   }
 
-  @override
-  void dispose() {
-    _checkpointSubscription?.cancel();
-    _mapController?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _requestAndCenterLocation() async {
-    if (_hasRequestedLocation || !mounted) {
-      return;
-    }
-    _hasRequestedLocation = true;
-
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      if (!mounted) return;
-      await _showLocationDialog(
-        'Location services are disabled. Please enable GPS to center the map on your position.',
-      );
-      return;
-    }
-
+  Future<void> _requestLocationAndMove() async {
     LocationPermission permission = await Geolocator.checkPermission();
+
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
 
     if (permission == LocationPermission.deniedForever) {
-      if (!mounted) return;
-      await _showLocationDialog(
-        'Location permission is permanently denied. The app needs location access to jump to your current position.',
-        showSettings: true,
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder:
+              (_) => AlertDialog(
+                title: const Text('Location Required'),
+                content: const Text(
+                  'This app needs location access to show your position on the map. '
+                  'Please enable it in your device settings.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
+        );
+      }
+      return;
+    }
+
+    if (permission == LocationPermission.whileInUse ||
+        permission == LocationPermission.always) {
+      final pos = await Geolocator.getCurrentPosition();
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 14.0),
       );
-      return;
     }
-
-    if (permission == LocationPermission.denied) {
-      return;
-    }
-
-    final position = await Geolocator.getCurrentPosition();
-    if (!mounted || _mapController == null) {
-      return;
-    }
-
-    await _mapController!.animateCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(position.latitude, position.longitude),
-        14.0,
-      ),
-    );
   }
 
-  Future<void> _showLocationDialog(
-    String message, {
-    bool showSettings = false,
-  }) async {
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Location Access Needed'),
-        content: Text(message),
-        actions: [
-          if (showSettings)
-            TextButton(
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                await openAppSettings();
-              },
-              child: const Text('Open Settings'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+  double _markerHue(Checkpoint cp) {
+    if (cp.entranceStatus == 'Open' && cp.exitStatus == 'Open') {
+      return BitmapDescriptor.hueGreen;
+    } else if (cp.entranceStatus == 'Closed' || cp.exitStatus == 'Closed') {
+      return BitmapDescriptor.hueRed;
+    } else if (cp.entranceStatus == 'Crowded' || cp.exitStatus == 'Crowded') {
+      return BitmapDescriptor.hueYellow;
+    }
+    return BitmapDescriptor.hueAzure;
   }
 
-  void _handleCheckpointChanges(List<Checkpoint> checkpoints) {
-    final Map<String, Checkpoint> nextState = {
-      for (final checkpoint in checkpoints) checkpoint.id: checkpoint,
-    };
+  void _onCheckpointsUpdate(List<Checkpoint> checkpoints) {
+    // --- Live SnackBar logic ---
+    if (_previousState.isNotEmpty) {
+      for (final cp in checkpoints) {
+        final prev = _previousState[cp.id];
+        if (prev == null) continue;
 
-    final markers = checkpoints.map(_buildMarker).toSet();
-    if (mounted) {
-      setState(() {
-        _markers = markers;
-      });
-    }
-
-    if (_previousCheckpoints.isNotEmpty && mounted) {
-      for (final checkpoint in checkpoints) {
-        final previous = _previousCheckpoints[checkpoint.id];
-        if (previous == null) continue;
-
-        if (previous.entranceStatus != checkpoint.entranceStatus) {
+        if (prev.entranceStatus != cp.entranceStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${checkpoint.name} — Entrance changed to ${checkpoint.entranceStatus.label}',
+                '${cp.name} — Entrance changed to ${cp.entranceStatus}',
               ),
+              duration: const Duration(seconds: 3),
             ),
           );
         }
-
-        if (previous.exitStatus != checkpoint.exitStatus) {
+        if (prev.exitStatus != cp.exitStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${checkpoint.name} — Exit changed to ${checkpoint.exitStatus.label}',
+                '${cp.name} — Exit changed to ${cp.exitStatus}',
               ),
+              duration: const Duration(seconds: 3),
             ),
           );
         }
       }
     }
 
-    _previousCheckpoints
-      ..clear()
-      ..addAll(nextState);
-  }
+    // Update previous state map
+    _previousState = {for (final cp in checkpoints) cp.id: cp};
 
-  Marker _buildMarker(Checkpoint checkpoint) {
-    return Marker(
-      markerId: MarkerId(checkpoint.id),
-      position: LatLng(checkpoint.latitude, checkpoint.longitude),
-      infoWindow: InfoWindow(title: checkpoint.name),
-      icon: BitmapDescriptor.defaultMarkerWithHue(
-        _markerHue(checkpoint),
-      ),
-      onTap: () => _openCheckpointSheet(checkpoint),
-    );
-  }
-
-  double _markerHue(Checkpoint checkpoint) {
-    if (checkpoint.entranceStatus == CheckpointStatus.closed ||
-        checkpoint.exitStatus == CheckpointStatus.closed) {
-      return BitmapDescriptor.hueRed;
-    }
-
-    if (checkpoint.entranceStatus == CheckpointStatus.crowded ||
-        checkpoint.exitStatus == CheckpointStatus.crowded) {
-      return BitmapDescriptor.hueYellow;
-    }
-
-    if (checkpoint.entranceStatus == CheckpointStatus.open &&
-        checkpoint.exitStatus == CheckpointStatus.open) {
-      return BitmapDescriptor.hueGreen;
-    }
-
-    return BitmapDescriptor.hueAzure;
-  }
-
-  void _openCheckpointSheet(Checkpoint checkpoint) {
-    if (!mounted) return;
-    showCheckpointBottomSheet(context, checkpoint);
+    // --- Rebuild markers ---
+    setState(() {
+      _markers = checkpoints.map((cp) {
+        return Marker(
+          markerId: MarkerId(cp.id),
+          position: LatLng(cp.latitude, cp.longitude),
+          icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(cp)),
+          infoWindow: InfoWindow(title: cp.name),
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              builder: (_) => CheckpointBottomSheet(checkpoint: cp),
+            );
+          },
+        );
+      }).toSet();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AppProvider>();
+    final isAdmin = context.watch<AppProvider>().isAdmin;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Checkpoint Map'),
         actions: [
-          if (provider.isAdmin)
+          if (isAdmin)
             IconButton(
               icon: const Icon(Icons.admin_panel_settings),
               tooltip: 'Admin Panel',
@@ -222,42 +152,98 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           IconButton(
             icon: const Icon(Icons.logout),
-            tooltip: 'Sign out',
+            tooltip: 'Logout',
             onPressed: () async {
               await AuthService().signOut();
-              if (!mounted) return;
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/login',
-                (route) => false,
-              );
+              if (mounted) Navigator.pushReplacementNamed(context, '/login');
             },
           ),
         ],
       ),
       body: StreamBuilder<List<Checkpoint>>(
-        stream: _checkpointStream,
+        stream: FirestoreService().getCheckpointsStream(),
         builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            // Schedule the update after the current build frame
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _onCheckpointsUpdate(snapshot.data!);
+            });
+          }
+
           return Stack(
             children: [
               GoogleMap(
-                initialCameraPosition: _initialCameraPosition,
+                initialCameraPosition: const CameraPosition(
+                  target: _nablus,
+                  zoom: 13.0,
+                ),
                 myLocationEnabled: true,
                 myLocationButtonEnabled: true,
                 markers: _markers,
                 onMapCreated: (controller) {
                   _mapController = controller;
+                  _requestLocationAndMove();
                 },
               ),
-              const Positioned(
-                left: 16,
-                bottom: 16,
-                child: SafeArea(child: MapLegend()),
+
+              // Map Legend
+              Positioned(
+                bottom: 100,
+                left: 12,
+                child: _MapLegend(),
               ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _MapLegend extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.85),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: const [
+          _LegendItem(color: Colors.green, label: 'All Open'),
+          SizedBox(height: 6),
+          _LegendItem(color: Colors.red, label: 'Has Closed'),
+          SizedBox(height: 6),
+          _LegendItem(color: Colors.amber, label: 'Has Crowded'),
+          SizedBox(height: 6),
+          _LegendItem(color: Colors.blue, label: 'Unknown'),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendItem({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(radius: 7, backgroundColor: color),
+        const SizedBox(width: 8),
+        Text(label, style: const TextStyle(fontSize: 12)),
+      ],
     );
   }
 }
