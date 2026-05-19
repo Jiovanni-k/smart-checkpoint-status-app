@@ -20,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Set<Marker> _markers = {};
   Map<String, Checkpoint> _previousState = {};
   StreamSubscription<List<Checkpoint>>? _checkpointSub;
+  bool _isAdmin = false;
 
   static const LatLng _nablus = LatLng(32.2211, 35.2544);
 
@@ -148,11 +149,10 @@ class _HomeScreenState extends State<HomeScreen> {
           markerId: MarkerId(cp.id),
           position: LatLng(cp.latitude, cp.longitude),
           icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(cp)),
-          infoWindow: InfoWindow(title: cp.name),
           onTap: () => showCheckpointBottomSheet(
             context,
             cp,
-            isAdmin: context.read<AppProvider>().isAdmin,
+            isAdmin: _isAdmin,
           ),
         );
       }).toSet();
@@ -211,13 +211,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
-    final isAdmin = provider.isAdmin;
+    _isAdmin = provider.isAdmin;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Checkpoint Map'),
         actions: [
-          if (isAdmin)
+          if (_isAdmin)
             IconButton(
               icon: const Icon(Icons.admin_panel_settings),
               tooltip: 'Admin Panel',
@@ -240,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
             myLocationEnabled: true,
             myLocationButtonEnabled: true,
             markers: _markers,
-            onLongPress: isAdmin ? _showAddCheckpointDialog : null,
+            onLongPress: _isAdmin ? _showAddCheckpointDialog : null,
             onMapCreated: (controller) {
               _mapController = controller;
               _requestLocationAndMove();
