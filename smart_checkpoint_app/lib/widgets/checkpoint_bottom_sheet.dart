@@ -12,10 +12,74 @@ void showCheckpointBottomSheet(BuildContext context, Checkpoint checkpoint) {
   );
 }
 
-class _CheckpointBottomSheet extends StatelessWidget {
+class _CheckpointBottomSheet extends StatefulWidget {
   final Checkpoint checkpoint;
-
   const _CheckpointBottomSheet({required this.checkpoint});
+
+  @override
+  State<_CheckpointBottomSheet> createState() => _CheckpointBottomSheetState();
+}
+
+class _CheckpointBottomSheetState extends State<_CheckpointBottomSheet> {
+  late CheckpointStatus _entranceStatus;
+  late CheckpointStatus _exitStatus;
+  bool _entranceLoading = false;
+  bool _exitLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceStatus = widget.checkpoint.entranceStatus;
+    _exitStatus = widget.checkpoint.exitStatus;
+  }
+
+  Future<void> _updateStatus(String direction, CheckpointStatus status) async {
+    final isEntrance = direction == 'entrance';
+
+    setState(() {
+      if (isEntrance) { _entranceLoading = true; }
+      else { _exitLoading = true; }
+    });
+
+    try {
+      await FirestoreService().updateStatus(
+        checkpointId: widget.checkpoint.id,
+        direction: direction,
+        status: status,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        if (isEntrance) { _entranceStatus = status; }
+        else { _exitStatus = status; }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${isEntrance ? "Entrance" : "Exit"} updated to ${status.label} ✅',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to update: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (isEntrance) { _entranceLoading = false; }
+          else { _exitLoading = false; }
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,33 +101,27 @@ class _CheckpointBottomSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              checkpoint.name,
+              widget.checkpoint.name,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            _StatusSection(
-              label: 'Entrance',
-              status: checkpoint.entranceStatus,
-            ),
+            _StatusSection(label: 'Entrance', status: _entranceStatus),
             const SizedBox(height: 12),
-            _StatusSection(
-              label: 'Exit',
-              status: checkpoint.exitStatus,
-            ),
+            _StatusSection(label: 'Exit', status: _exitStatus),
             const SizedBox(height: 20),
             _StatusButtonsRow(
               title: 'Entrance',
-              checkpoint: checkpoint,
-              direction: 'entrance',
-              currentStatus: checkpoint.entranceStatus,
+              currentStatus: _entranceStatus,
+              isLoading: _entranceLoading,
+              onSelect: (s) => _updateStatus('entrance', s),
             ),
             const SizedBox(height: 12),
             _StatusButtonsRow(
               title: 'Exit',
-              checkpoint: checkpoint,
-              direction: 'exit',
-              currentStatus: checkpoint.exitStatus,
+              currentStatus: _exitStatus,
+              isLoading: _exitLoading,
+              onSelect: (s) => _updateStatus('exit', s),
             ),
           ],
         ),
@@ -116,10 +174,7 @@ class _StatusSection extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 status.label,
-                style: TextStyle(
-                  color: _color,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(color: _color, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -131,36 +186,16 @@ class _StatusSection extends StatelessWidget {
 
 class _StatusButtonsRow extends StatelessWidget {
   final String title;
-  final Checkpoint checkpoint;
-  final String direction;
   final CheckpointStatus currentStatus;
+  final bool isLoading;
+  final void Function(CheckpointStatus) onSelect;
 
   const _StatusButtonsRow({
     required this.title,
-    required this.checkpoint,
-    required this.direction,
     required this.currentStatus,
+    required this.isLoading,
+    required this.onSelect,
   });
-
-  Future<void> _updateStatus(
-    BuildContext context,
-    CheckpointStatus status,
-  ) async {
-    await FirestoreService().updateStatus(
-      checkpointId: checkpoint.id,
-      direction: direction,
-      status: status,
-    );
-
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$title status updated to ${status.label} ✅',
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -172,33 +207,45 @@ class _StatusButtonsRow extends StatelessWidget {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _StatusActionButton(
-                label: 'Open',
-                selected: currentStatus == CheckpointStatus.open,
-                onPressed: () => _updateStatus(context, CheckpointStatus.open),
+        if (isLoading)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatusActionButton(
-                label: 'Closed',
-                selected: currentStatus == CheckpointStatus.closed,
-                onPressed: () => _updateStatus(context, CheckpointStatus.closed),
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: _StatusActionButton(
+                  label: 'Open',
+                  selected: currentStatus == CheckpointStatus.open,
+                  onPressed: () => onSelect(CheckpointStatus.open),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatusActionButton(
-                label: 'Crowded',
-                selected: currentStatus == CheckpointStatus.crowded,
-                onPressed: () => _updateStatus(context, CheckpointStatus.crowded),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatusActionButton(
+                  label: 'Closed',
+                  selected: currentStatus == CheckpointStatus.closed,
+                  onPressed: () => onSelect(CheckpointStatus.closed),
+                ),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatusActionButton(
+                  label: 'Crowded',
+                  selected: currentStatus == CheckpointStatus.crowded,
+                  onPressed: () => onSelect(CheckpointStatus.crowded),
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
