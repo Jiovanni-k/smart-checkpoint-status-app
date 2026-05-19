@@ -72,27 +72,19 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    // Use last-known position first for an instant camera snap,
-    // then get the accurate position and move again.
-    final last = await Geolocator.getLastKnownPosition();
-    if (last != null && _mapController != null) {
-      _mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(LatLng(last.latitude, last.longitude), 14.0),
-      );
-    }
-
     try {
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+          accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 10),
         ),
       );
       _mapController?.animateCamera(
         CameraUpdate.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 14.0),
       );
+      // Camera is moved once on startup — never auto-moved again.
     } catch (_) {
-      // If accurate position fails, last-known position (above) is already shown.
+      // Permission or GPS failure — map stays at default view.
     }
   }
 
