@@ -7,7 +7,6 @@
 //  - Snackbar with undo action (5-second window)
 //  - Fully responsive for iPhone screens
 
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/checkpoint_model.dart';
