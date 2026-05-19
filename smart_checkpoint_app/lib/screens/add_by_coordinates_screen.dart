@@ -1,11 +1,15 @@
 // lib/screens/add_by_coordinates_screen.dart
-// Allows an admin to add a new checkpoint by typing its GPS coordinates manually.
-// Contains a validated Form with TextFormFields for name, latitude, and longitude.
-// On successful submission, writes to Firestore and pops back to AdminScreen.
+// Redesigned to match the admin design system:
+//  - Gradient AppBar
+//  - Styled info banner
+//  - Consistent form inputs (uses global InputDecorationTheme)
+//  - Gradient submit button with loading state
+//  - iPhone-safe safe-area padding
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/firestore_service.dart';
+import '../themes/app_theme.dart';
 
 class AddByCoordinatesScreen extends StatefulWidget {
   const AddByCoordinatesScreen({super.key});
@@ -16,7 +20,6 @@ class AddByCoordinatesScreen extends StatefulWidget {
 }
 
 class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
-  // GlobalKey allows us to call validate() and save() on the form
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _latController = TextEditingController();
@@ -27,21 +30,16 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
 
   @override
   void dispose() {
-    // Always dispose controllers to avoid memory leaks
     _nameController.dispose();
     _latController.dispose();
     _lngController.dispose();
     super.dispose();
   }
 
-  /// Validates the form, then writes the checkpoint to Firestore.
-  /// Shows a loading state on the button during submission.
   Future<void> _submit() async {
-    // validate() triggers all validators and returns false if any fail
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
-
     try {
       await _firestoreService.addCheckpoint(
         name: _nameController.text.trim(),
@@ -51,7 +49,7 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Checkpoint added successfully ✅')),
+          const SnackBar(content: Text('Checkpoint added ✅')),
         );
         Navigator.pop(context);
       }
@@ -60,7 +58,7 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: AdminColors.red,
           ),
         );
       }
@@ -72,137 +70,269 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Checkpoint by Coordinates')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Info banner
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.info_outline, color: Colors.blue, size: 20),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Enter the GPS coordinates for the new checkpoint. '
-                        'Latitude: -90 to 90. Longitude: -180 to 180.',
-                        style: TextStyle(fontSize: 13, color: Colors.blue),
+      backgroundColor: AdminColors.pageBg,
+      appBar: AppBar(
+        title: const Text('Add via Coordinates'),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AdminColors.heroGradient),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Info banner
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AdminColors.blue.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: AdminColors.blue.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: AdminColors.blue.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.info_outline_rounded,
+                            color: AdminColors.blue, size: 18),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Enter GPS coordinates for the new checkpoint.\n'
+                          'Latitude: −90 to 90 · Longitude: −180 to 180',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AdminColors.blue,
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
-              // Checkpoint Name field
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Checkpoint Name *',
-                  hintText: 'e.g. Huwwara Checkpoint',
-                  prefixIcon: Icon(Icons.label_outline),
+                // Name
+                _FieldLabel(label: 'Checkpoint Name'),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. Huwwara Checkpoint',
+                    prefixIcon: Icon(Icons.label_outline_rounded,
+                        color: AdminColors.textMuted, size: 20),
+                  ),
+                  maxLength: 50,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Checkpoint name is required';
+                    }
+                    if (v.trim().length > 50) {
+                      return 'Max 50 characters';
+                    }
+                    return null;
+                  },
                 ),
-                maxLength: 50,
-                textCapitalization: TextCapitalization.words,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Checkpoint name is required';
-                  }
-                  if (value.trim().length > 50) {
-                    return 'Name must be 50 characters or fewer';
-                  }
-                  return null; // null means valid
-                },
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Latitude field
-              TextFormField(
-                controller: _latController,
-                decoration: const InputDecoration(
-                  labelText: 'Latitude *',
-                  hintText: 'e.g. 32.2211',
-                  prefixIcon: Icon(Icons.south_america_outlined),
+                // Lat / Lng in a row on wide screens, stacked on narrow
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 420) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _latField()),
+                          const SizedBox(width: 16),
+                          Expanded(child: _lngField()),
+                        ],
+                      );
+                    }
+                    return Column(
+                      children: [
+                        _latField(),
+                        const SizedBox(height: 16),
+                        _lngField(),
+                      ],
+                    );
+                  },
                 ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true, signed: true),
-                inputFormatters: [
-                  // Only allow digits, minus sign, and decimal point
-                  FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d*')),
-                ],
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Latitude is required';
-                  }
-                  final parsed = double.tryParse(value.trim());
-                  if (parsed == null) {
-                    return 'Enter a valid number (e.g. 32.2211)';
-                  }
-                  if (parsed < -90 || parsed > 90) {
-                    return 'Latitude must be between -90 and 90';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
 
-              // Longitude field
-              TextFormField(
-                controller: _lngController,
-                decoration: const InputDecoration(
-                  labelText: 'Longitude *',
-                  hintText: 'e.g. 35.2544',
-                  prefixIcon: Icon(Icons.linear_scale_outlined),
-                ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true, signed: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d*')),
-                ],
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Longitude is required';
-                  }
-                  final parsed = double.tryParse(value.trim());
-                  if (parsed == null) {
-                    return 'Enter a valid number (e.g. 35.2544)';
-                  }
-                  if (parsed < -180 || parsed > 180) {
-                    return 'Longitude must be between -180 and 180';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 32),
+                const SizedBox(height: 32),
 
-              // Submit button — shows spinner while submitting
-              SizedBox(
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isSubmitting ? null : _submit,
+                // Submit button
+                _GradientButton(
+                  label: _isSubmitting ? 'Adding…' : 'Add Checkpoint',
                   icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.add_location_alt_outlined),
-                  label: Text(
-                      _isSubmitting ? 'Adding...' : 'Add Checkpoint'),
+                      ? null
+                      : Icons.add_location_alt_rounded,
+                  isLoading: _isSubmitting,
+                  onPressed: _isSubmitting ? null : _submit,
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _latField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label: 'Latitude'),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: _latController,
+          decoration: const InputDecoration(
+            hintText: 'e.g. 32.2211',
+            prefixIcon: Icon(Icons.arrow_upward_rounded,
+                color: AdminColors.textMuted, size: 20),
+          ),
+          keyboardType: const TextInputType.numberWithOptions(
+              decimal: true, signed: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d*')),
+          ],
+          textInputAction: TextInputAction.next,
+          validator: (v) {
+            if (v == null || v.trim().isEmpty) return 'Required';
+            final parsed = double.tryParse(v.trim());
+            if (parsed == null) return 'Invalid number';
+            if (parsed < -90 || parsed > 90) return '−90 to 90';
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _lngField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label: 'Longitude'),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: _lngController,
+          decoration: const InputDecoration(
+            hintText: 'e.g. 35.2544',
+            prefixIcon: Icon(Icons.arrow_forward_rounded,
+                color: AdminColors.textMuted, size: 20),
+          ),
+          keyboardType: const TextInputType.numberWithOptions(
+              decimal: true, signed: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d*')),
+          ],
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _submit(),
+          validator: (v) {
+            if (v == null || v.trim().isEmpty) return 'Required';
+            final parsed = double.tryParse(v.trim());
+            if (parsed == null) return 'Invalid number';
+            if (parsed < -180 || parsed > 180) return '−180 to 180';
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+}
+
+// ── Reusable sub-widgets ──────────────────────────────────────────────────────
+
+class _FieldLabel extends StatelessWidget {
+  final String label;
+  const _FieldLabel({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: AdminColors.textSecondary,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+}
+
+class _GradientButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool isLoading;
+  final VoidCallback? onPressed;
+
+  const _GradientButton({
+    required this.label,
+    this.icon,
+    required this.isLoading,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: Material(
+        borderRadius: BorderRadius.circular(14),
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: onPressed == null
+                ? const LinearGradient(
+                    colors: [Color(0xFFCBD5E1), Color(0xFF94A3B8)])
+                : AdminColors.heroGradient,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (isLoading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                else if (icon != null)
+                  Icon(icon, color: Colors.white, size: 20),
+                const SizedBox(width: 10),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
