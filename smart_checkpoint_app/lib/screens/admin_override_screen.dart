@@ -7,6 +7,7 @@
 //  - Snackbar with undo action (5-second window)
 //  - Fully responsive for iPhone screens
 
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/checkpoint_model.dart';
@@ -14,6 +15,39 @@ import '../providers/app_provider.dart';
 import '../services/firestore_service.dart';
 import '../themes/app_theme.dart';
 import '../widgets/status_badge.dart';
+
+// ── Background Hazard Painter ─────────────────────────────────────────────────
+class HazardPainter extends CustomPainter {
+  final Color color;
+  final double opacity;
+  final double stripeWidth;
+  final double spacing;
+
+  HazardPainter({
+    required this.color,
+    this.opacity = 0.08,
+    this.stripeWidth = 12,
+    this.spacing = 12,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: opacity)
+      ..strokeWidth = stripeWidth
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+    for (double i = -size.height; i < size.width; i += stripeWidth + spacing) {
+      path.moveTo(i, 0);
+      path.lineTo(i + size.height, size.height);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant HazardPainter oldDelegate) => false;
+}
 
 class AdminOverrideScreen extends StatefulWidget {
   const AdminOverrideScreen({super.key});
@@ -45,7 +79,7 @@ class _AdminOverrideScreenState extends State<AdminOverrideScreen> {
     final provider = context.read<AppProvider>();
 
     return Scaffold(
-      backgroundColor: AdminColors.pageBg,
+      backgroundColor: AdminColors.pageBg(context),
       appBar: AppBar(
         title: const Text('Override Status'),
         flexibleSpace: Container(
@@ -61,29 +95,29 @@ class _AdminOverrideScreenState extends State<AdminOverrideScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search checkpoints…',
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AdminColors.textMuted,
+                  color: AdminColors.textMuted(context),
                   size: 20,
                 ),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.close_rounded,
-                            size: 18, color: AdminColors.textMuted),
+                        icon: Icon(Icons.close_rounded,
+                            size: 18, color: AdminColors.textMuted(context)),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16, vertical: 12),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AdminColors.surface(context),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AdminColors.border),
+                  borderSide: BorderSide(color: AdminColors.border(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AdminColors.border),
+                  borderSide: BorderSide(color: AdminColors.border(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -253,9 +287,9 @@ class _OverrideCardState extends State<_OverrideCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AdminColors.border),
+        border: Border.all(color: AdminColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: _accentColor.withValues(alpha: 0.06),
@@ -264,21 +298,47 @@ class _OverrideCardState extends State<_OverrideCard> {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Colored left accent bar
-              Container(width: 4, color: _accentColor),
+      child: Stack(
+        children: [
+          // Background graphic representing "reality" / hazard
+          if (_accentColor == AdminColors.statusClosed || _accentColor == AdminColors.statusCrowded)
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: CustomPaint(
+                  painter: HazardPainter(
+                    color: _accentColor,
+                    opacity: _accentColor == AdminColors.statusClosed ? 0.08 : 0.04,
+                  ),
+                ),
+              ),
+            ),
+          
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Colored left accent bar with glowing effect
+                Container(
+                  width: 6, 
+                  decoration: BoxDecoration(
+                    color: _accentColor,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _accentColor.withValues(alpha: 0.6),
+                        blurRadius: 8,
+                        spreadRadius: 1,
+                      )
+                    ]
+                  ),
+                ),
 
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                       // Header: name + coordinates
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,28 +349,28 @@ class _OverrideCardState extends State<_OverrideCard> {
                               children: [
                                 Text(
                                   cp.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
-                                    color: AdminColors.textPrimary,
+                                    color: AdminColors.textPrimary(context),
                                     letterSpacing: -0.2,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
                                 Row(
                                   children: [
-                                    const Icon(Icons.location_on_rounded,
+                                    Icon(Icons.location_on_rounded,
                                         size: 12,
-                                        color: AdminColors.textMuted),
+                                        color: AdminColors.textMuted(context)),
                                     const SizedBox(width: 3),
                                     Flexible(
                                       child: Text(
                                         '${cp.latitude.toStringAsFixed(4)}°, '
                                         '${cp.longitude.toStringAsFixed(4)}°',
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AdminColors.textMuted,
+                                          color: AdminColors.textMuted(context),
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -371,6 +431,7 @@ class _OverrideCardState extends State<_OverrideCard> {
             ],
           ),
         ),
+        ],
       ),
     );
   }
@@ -401,14 +462,14 @@ class _DirectionOverrideRow extends StatelessWidget {
         // Label row
         Row(
           children: [
-            Icon(icon, size: 14, color: AdminColors.textSecondary),
+            Icon(icon, size: 14, color: AdminColors.textSecondary(context)),
             const SizedBox(width: 5),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AdminColors.textSecondary,
+                color: AdminColors.textSecondary(context),
                 letterSpacing: 0.2,
               ),
             ),
@@ -449,9 +510,9 @@ class _StatusSegmentedControl extends StatelessWidget {
   });
 
   static const _options = [
-    (status: CheckpointStatus.open, label: 'Open', color: AdminColors.statusOpen),
-    (status: CheckpointStatus.crowded, label: 'Crowded', color: AdminColors.statusCrowded),
-    (status: CheckpointStatus.closed, label: 'Closed', color: AdminColors.statusClosed),
+    (status: CheckpointStatus.open, label: 'OPEN', color: Color(0xFF00E676)),
+    (status: CheckpointStatus.crowded, label: 'CROWDED', color: Color(0xFFFFD600)),
+    (status: CheckpointStatus.closed, label: 'CLOSED', color: Color(0xFFFF1744)),
   ];
 
   @override
@@ -469,30 +530,38 @@ class _StatusSegmentedControl extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? opt.color.withValues(alpha: 0.12)
-                      : AdminColors.pageBg,
+                      ? opt.color.withValues(alpha: 0.15)
+                      : AdminColors.pageBg(context).withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isSelected
-                        ? opt.color.withValues(alpha: 0.5)
-                        : AdminColors.border,
-                    width: isSelected ? 1.5 : 1,
+                        ? opt.color.withValues(alpha: 0.8)
+                        : AdminColors.border(context),
+                    width: isSelected ? 2 : 1,
                   ),
+                  boxShadow: isSelected ? [
+                    BoxShadow(
+                      color: opt.color.withValues(alpha: 0.2),
+                      blurRadius: 8,
+                      spreadRadius: 1,
+                    )
+                  ] : null,
                 ),
                 child: Center(
                   child: Text(
                     opt.label,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: isSelected
-                          ? FontWeight.w800
-                          : FontWeight.w500,
+                          ? FontWeight.w900
+                          : FontWeight.w600,
                       color: isSelected
                           ? opt.color
-                          : AdminColors.textMuted,
+                          : AdminColors.textMuted(context),
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),
@@ -544,21 +613,21 @@ class _ErrorView extends StatelessWidget {
                   color: AdminColors.red, size: 30),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Failed to load data',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AdminColors.textSecondary,
+                color: AdminColors.textSecondary(context),
               ),
             ),
           ],
@@ -600,19 +669,19 @@ class _EmptyView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AdminColors.textSecondary,
+                color: AdminColors.textSecondary(context),
               ),
             ),
           ],

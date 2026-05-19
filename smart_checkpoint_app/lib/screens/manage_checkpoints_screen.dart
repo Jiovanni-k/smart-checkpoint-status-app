@@ -66,30 +66,30 @@ class _ManageCheckpointsScreenState extends State<ManageCheckpointsScreen> {
                   color: AdminColors.red, size: 28),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Delete Checkpoint?',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 8),
             RichText(
               textAlign: TextAlign.center,
               text: TextSpan(
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AdminColors.textSecondary,
+                  color: AdminColors.textSecondary(context),
                   height: 1.5,
                 ),
                 children: [
                   const TextSpan(text: 'You are about to delete\n'),
                   TextSpan(
                     text: '"$name"',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AdminColors.textPrimary,
+                      color: AdminColors.textPrimary(context),
                     ),
                   ),
                   const TextSpan(
@@ -109,8 +109,8 @@ class _ManageCheckpointsScreenState extends State<ManageCheckpointsScreen> {
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(ctx, false),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AdminColors.textSecondary,
-                    side: const BorderSide(color: AdminColors.border),
+                    foregroundColor: AdminColors.textSecondary(context),
+                    side: BorderSide(color: AdminColors.border(context)),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -128,7 +128,7 @@ class _ManageCheckpointsScreenState extends State<ManageCheckpointsScreen> {
                   onPressed: () => Navigator.pop(ctx, true),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AdminColors.red,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AdminColors.surface(context),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -183,7 +183,7 @@ class _ManageCheckpointsScreenState extends State<ManageCheckpointsScreen> {
     final provider = context.read<AppProvider>();
 
     return Scaffold(
-      backgroundColor: AdminColors.pageBg,
+      backgroundColor: AdminColors.pageBg(context),
       appBar: AppBar(
         title: const Text('Manage Checkpoints'),
         flexibleSpace: Container(
@@ -199,29 +199,29 @@ class _ManageCheckpointsScreenState extends State<ManageCheckpointsScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search checkpoints…',
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AdminColors.textMuted,
+                  color: AdminColors.textMuted(context),
                   size: 20,
                 ),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.close_rounded,
-                            size: 18, color: AdminColors.textMuted),
+                        icon: Icon(Icons.close_rounded,
+                            size: 18, color: AdminColors.textMuted(context)),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16, vertical: 12),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AdminColors.surface(context),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AdminColors.border),
+                  borderSide: BorderSide(color: AdminColors.border(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AdminColors.border),
+                  borderSide: BorderSide(color: AdminColors.border(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -328,9 +328,9 @@ class _CheckpointCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AdminColors.border),
+        border: Border.all(color: AdminColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: _accentColor.withValues(alpha: 0.06),
@@ -361,10 +361,10 @@ class _CheckpointCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               cp.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: AdminColors.textPrimary,
+                                color: AdminColors.textPrimary(context),
                                 letterSpacing: -0.2,
                               ),
                             ),
@@ -393,17 +393,17 @@ class _CheckpointCard extends StatelessWidget {
                       // Coordinates — formatted nicely
                       Row(
                         children: [
-                          const Icon(Icons.location_on_rounded,
-                              size: 13, color: AdminColors.textMuted),
+                          Icon(Icons.location_on_rounded,
+                              size: 13, color: AdminColors.textMuted(context)),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               '${cp.latitude.toStringAsFixed(5)}°, '
                               '${cp.longitude.toStringAsFixed(5)}°',
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: AdminColors.textMuted,
+                                color: AdminColors.textMuted(context),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -412,7 +412,7 @@ class _CheckpointCard extends StatelessWidget {
                       ),
 
                       const SizedBox(height: 14),
-                      const Divider(height: 1, color: AdminColors.border),
+                      Divider(height: 1, color: AdminColors.border(context)),
                       const SizedBox(height: 12),
 
                       // Status badges — entrance + exit
@@ -438,17 +438,17 @@ class _CheckpointCard extends StatelessWidget {
                       // Last updated footer
                       Row(
                         children: [
-                          const Icon(Icons.history_rounded,
-                              size: 12, color: AdminColors.textMuted),
+                          Icon(Icons.history_rounded,
+                              size: 12, color: AdminColors.textMuted(context)),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               'Updated ${_formatTimestamp(cp.lastUpdatedAt)}'
                               '${cp.lastUpdatedBy.isNotEmpty ? ' · ${cp.lastUpdatedBy}' : ''}',
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AdminColors.textMuted,
+                                color: AdminColors.textMuted(context),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -483,13 +483,13 @@ class _StatusRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: AdminColors.textSecondary),
+        Icon(icon, size: 13, color: AdminColors.textSecondary(context)),
         const SizedBox(width: 4),
         Text(
           '$label: ',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: AdminColors.textSecondary,
+            color: AdminColors.textSecondary(context),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -538,21 +538,21 @@ class _ErrorView extends StatelessWidget {
                   color: AdminColors.red, size: 30),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Failed to load data',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AdminColors.textSecondary,
+                color: AdminColors.textSecondary(context),
               ),
             ),
           ],
@@ -594,19 +594,19 @@ class _EmptyView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AdminColors.textSecondary,
+                color: AdminColors.textSecondary(context),
                 height: 1.5,
               ),
             ),
