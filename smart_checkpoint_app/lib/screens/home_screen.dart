@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
-
+import '../widgets/checkpoint_bottom_sheet.dart';
 import '../models/checkpoint_model.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
@@ -68,15 +68,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double _markerHue(Checkpoint cp) {
-    if (cp.entranceStatus == 'Open' && cp.exitStatus == 'Open') {
-      return BitmapDescriptor.hueGreen;
-    } else if (cp.entranceStatus == 'Closed' || cp.exitStatus == 'Closed') {
-      return BitmapDescriptor.hueRed;
-    } else if (cp.entranceStatus == 'Crowded' || cp.exitStatus == 'Crowded') {
-      return BitmapDescriptor.hueYellow;
-    }
-    return BitmapDescriptor.hueAzure;
+  if (cp.entranceStatus == CheckpointStatus.open && cp.exitStatus == CheckpointStatus.open) {
+    return BitmapDescriptor.hueGreen;
+  } else if (cp.entranceStatus == CheckpointStatus.closed || cp.exitStatus == CheckpointStatus.closed) {
+    return BitmapDescriptor.hueRed;
+  } else if (cp.entranceStatus == CheckpointStatus.crowded || cp.exitStatus == CheckpointStatus.crowded) {
+    return BitmapDescriptor.hueYellow;
   }
+  return BitmapDescriptor.hueAzure;
+}
 
   void _onCheckpointsUpdate(List<Checkpoint> checkpoints) {
     if (_previousState.isNotEmpty) {
@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (prev.entranceStatus != cp.entranceStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${cp.name} — Entrance changed to ${cp.entranceStatus}'),
+              content: Text('${cp.name} — Entrance changed to ${cp.entranceStatus.label}',),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (prev.exitStatus != cp.exitStatus) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${cp.name} — Exit changed to ${cp.exitStatus}'),
+              content: Text('${cp.name} — Exit changed to ${cp.exitStatus.label}'),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -112,15 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
           position: LatLng(cp.latitude, cp.longitude),
           icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(cp)),
           infoWindow: InfoWindow(title: cp.name),
-          onTap: () {
-            showModalBottomSheet(
-              context: context,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              builder: (_) => CheckpointBottomSheet(checkpoint: cp),
-            );
-          },
+          onTap: () => showCheckpointBottomSheet(context, cp),
         );
       }).toSet();
     });
@@ -200,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: StreamBuilder<List<Checkpoint>>(
-        stream: FirestoreService().getCheckpointsStream(),
+        stream: FirestoreService().checkpointsStream,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
