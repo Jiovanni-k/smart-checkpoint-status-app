@@ -27,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkpointSub = FirestoreService().checkpointsStream.listen(_onCheckpointsUpdate);
-    _requestLocationAndMove();
+    // Location is requested in onMapCreated once the controller is ready.
   }
 
   @override
@@ -66,12 +66,32 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    if (permission == LocationPermission.whileInUse ||
-        permission == LocationPermission.always) {
-      final pos = await Geolocator.getCurrentPosition();
+    if (permission != LocationPermission.whileInUse &&
+        permission != LocationPermission.always) {
+      return;
+    }
+
+    // Use last-known position first for an instant camera snap,
+    // then get the accurate position and move again.
+    final last = await Geolocator.getLastKnownPosition();
+    if (last != null && _mapController != null) {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(last.latitude, last.longitude), 14.0),
+      );
+    }
+
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
       _mapController?.animateCamera(
         CameraUpdate.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 14.0),
       );
+    } catch (_) {
+      // If accurate position fails, last-known position (above) is already shown.
     }
   }
 
