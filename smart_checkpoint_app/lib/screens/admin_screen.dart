@@ -606,13 +606,11 @@ class _SectionLabel extends StatelessWidget {
   final String title;
   final String? trailing;
   final IconData? trailingIcon;
-  final Color? trailingColor;
 
   const _SectionLabel({
     required this.title,
     this.trailing,
     this.trailingIcon,
-    this.trailingColor,
   });
 
   @override
@@ -636,19 +634,19 @@ class _SectionLabel extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: trailingColor ?? AdminColors.textSecondary(context).withValues(alpha: 0.10),
+                color: AdminColors.textSecondary(context).withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(100),
-                border: Border.all(color: trailingColor ?? AdminColors.textSecondary(context).withValues(alpha: 0.25)),
+                border: Border.all(color: AdminColors.textSecondary(context).withValues(alpha: 0.25)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(trailingIcon, size: 13, color: trailingColor ?? AdminColors.textSecondary(context)),
+                  Icon(trailingIcon, size: 13, color: AdminColors.textSecondary(context)),
                   const SizedBox(width: 5),
                   Text(
                     trailing!,
                     style: TextStyle(
-                      color: trailingColor ?? AdminColors.textSecondary(context),
+                      color: AdminColors.textSecondary(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),

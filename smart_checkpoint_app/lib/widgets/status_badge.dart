@@ -7,7 +7,6 @@
 
 import 'package:flutter/material.dart';
 import '../models/checkpoint_model.dart';
-import '../themes/app_theme.dart';
 
 class StatusBadge extends StatefulWidget {
   final CheckpointStatus status;
