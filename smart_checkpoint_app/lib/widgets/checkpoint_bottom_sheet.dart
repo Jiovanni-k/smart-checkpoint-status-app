@@ -3,18 +3,24 @@ import 'package:flutter/material.dart';
 import '../models/checkpoint_model.dart';
 import '../services/firestore_service.dart';
 
-void showCheckpointBottomSheet(BuildContext context, Checkpoint checkpoint) {
+void showCheckpointBottomSheet(
+  BuildContext context,
+  Checkpoint checkpoint, {
+  bool isAdmin = false,
+}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) => _CheckpointBottomSheet(checkpoint: checkpoint),
+    builder: (sheetContext) =>
+        _CheckpointBottomSheet(checkpoint: checkpoint, isAdmin: isAdmin),
   );
 }
 
 class _CheckpointBottomSheet extends StatefulWidget {
   final Checkpoint checkpoint;
-  const _CheckpointBottomSheet({required this.checkpoint});
+  final bool isAdmin;
+  const _CheckpointBottomSheet({required this.checkpoint, required this.isAdmin});
 
   @override
   State<_CheckpointBottomSheet> createState() => _CheckpointBottomSheetState();
@@ -32,6 +38,7 @@ class _CheckpointBottomSheetState extends State<_CheckpointBottomSheet> {
     _entranceStatus = widget.checkpoint.entranceStatus;
     _exitStatus = widget.checkpoint.exitStatus;
   }
+
 
   Future<void> _updateStatus(String direction, CheckpointStatus status) async {
     final isEntrance = direction == 'entrance';
@@ -109,20 +116,22 @@ class _CheckpointBottomSheetState extends State<_CheckpointBottomSheet> {
             _StatusSection(label: 'Entrance', status: _entranceStatus),
             const SizedBox(height: 12),
             _StatusSection(label: 'Exit', status: _exitStatus),
-            const SizedBox(height: 20),
-            _StatusButtonsRow(
-              title: 'Entrance',
-              currentStatus: _entranceStatus,
-              isLoading: _entranceLoading,
-              onSelect: (s) => _updateStatus('entrance', s),
-            ),
-            const SizedBox(height: 12),
-            _StatusButtonsRow(
-              title: 'Exit',
-              currentStatus: _exitStatus,
-              isLoading: _exitLoading,
-              onSelect: (s) => _updateStatus('exit', s),
-            ),
+            if (widget.isAdmin) ...[
+              const SizedBox(height: 20),
+              _StatusButtonsRow(
+                title: 'Entrance',
+                currentStatus: _entranceStatus,
+                isLoading: _entranceLoading,
+                onSelect: (s) => _updateStatus('entrance', s),
+              ),
+              const SizedBox(height: 12),
+              _StatusButtonsRow(
+                title: 'Exit',
+                currentStatus: _exitStatus,
+                isLoading: _exitLoading,
+                onSelect: (s) => _updateStatus('exit', s),
+              ),
+            ],
           ],
         ),
       ),
