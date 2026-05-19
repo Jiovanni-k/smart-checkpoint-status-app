@@ -6,6 +6,7 @@
 //  - Staggered fade-in animation on metrics
 //  - Access-denied guard
 
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,7 +30,7 @@ class AdminScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: AdminColors.pageBg,
+      backgroundColor: AdminColors.pageBg(context),
       appBar: AppBar(
         title: const Text('Admin Command Center'),
         flexibleSpace: Container(
@@ -71,11 +72,6 @@ class AdminScreen extends StatelessWidget {
               SliverToBoxAdapter(
                 child: _SectionLabel(
                   title: 'Live Overview',
-                  trailing: isLoading ? 'Syncing…' : 'Live',
-                  trailingIcon:
-                      isLoading ? Icons.sync_rounded : Icons.bolt_rounded,
-                  trailingColor:
-                      isLoading ? AdminColors.textMuted : AdminColors.green,
                 ),
               ),
               SliverToBoxAdapter(
@@ -168,7 +164,7 @@ class _AccessDeniedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AdminColors.pageBg,
+      backgroundColor: AdminColors.pageBg(context),
       appBar: AppBar(
         title: const Text('Admin Panel'),
         flexibleSpace: Container(
@@ -182,9 +178,9 @@ class _AccessDeniedView extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 360),
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AdminColors.surface(context),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AdminColors.border),
+              border: Border.all(color: AdminColors.border(context)),
               boxShadow: [
                 BoxShadow(
                   color: AdminColors.red.withValues(alpha: 0.08),
@@ -210,21 +206,21 @@ class _AccessDeniedView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Access Denied',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AdminColors.textPrimary,
+                    color: AdminColors.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'This area is reserved for checkpoint administrators only.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: AdminColors.textSecondary,
+                    color: AdminColors.textSecondary(context),
                     height: 1.5,
                   ),
                 ),
@@ -237,9 +233,60 @@ class _AccessDeniedView extends StatelessWidget {
   }
 }
 
+// ── Radar Painter ─────────────────────────────────────────────────────────────
+
+class RadarPainter extends CustomPainter {
+  final double animationValue;
+  final Color surfaceColor;
+
+  RadarPainter(this.animationValue, this.surfaceColor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width - 40, size.height / 2);
+    final paint = Paint()
+      ..color = surfaceColor.withValues(alpha: 0.1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final maxRadius = size.width;
+    
+    // Draw concentric circles
+    for (int i = 1; i <= 4; i++) {
+      final radius = (maxRadius / 4) * i;
+      canvas.drawCircle(center, radius, paint);
+    }
+    
+    // Radar sweep
+    final sweepPaint = Paint()
+      ..shader = SweepGradient(
+        center: Alignment.center,
+        colors: [
+          surfaceColor.withValues(alpha: 0.0),
+          surfaceColor.withValues(alpha: 0.15),
+          surfaceColor.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.1, 1.0],
+        transform: GradientRotation(animationValue * 2 * math.pi),
+      ).createShader(Rect.fromCircle(center: center, radius: maxRadius));
+    
+    // Draw sweeping cone
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: maxRadius),
+      0,
+      math.pi * 2,
+      true,
+      sweepPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant RadarPainter oldDelegate) => true;
+}
+
 // ── Hero banner ───────────────────────────────────────────────────────────────
 
-class _AdminHero extends StatelessWidget {
+class _AdminHero extends StatefulWidget {
   final String email;
   final List<Checkpoint> checkpoints;
   final bool isLoading;
@@ -251,13 +298,35 @@ class _AdminHero extends StatelessWidget {
   });
 
   @override
+  State<_AdminHero> createState() => _AdminHeroState();
+}
+
+class _AdminHeroState extends State<_AdminHero> with SingleTickerProviderStateMixin {
+  late AnimationController _radarAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _radarAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _radarAnim.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final closedCount = checkpoints
+    final closedCount = widget.checkpoints
         .where((c) =>
             c.entranceStatus == CheckpointStatus.closed ||
             c.exitStatus == CheckpointStatus.closed)
         .length;
-    final crowdedCount = checkpoints
+    final crowdedCount = widget.checkpoints
         .where((c) =>
             c.entranceStatus == CheckpointStatus.crowded ||
             c.exitStatus == CheckpointStatus.crowded)
@@ -265,7 +334,6 @@ class _AdminHero extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AdminColors.heroGradient,
         borderRadius: BorderRadius.circular(20),
@@ -277,17 +345,31 @@ class _AdminHero extends StatelessWidget {
           ),
         ],
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // On narrow screens (iPhone ≤ ~390pt) stack vertically
-          final isWide = constraints.maxWidth >= 560;
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _radarAnim,
+                builder: (context, child) => CustomPaint(
+                  painter: RadarPainter(_radarAnim.value, AdminColors.surface(context)),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // On narrow screens (iPhone ≤ ~390pt) stack vertically
+                  final isWide = constraints.maxWidth >= 560;
 
-          final titleWidget = _HeroTitle(email: email, isLoading: isLoading);
-          final snapshotWidget = _HeroSnapshot(
-            total: checkpoints.length,
-            closed: closedCount,
-            crowded: crowdedCount,
-          );
+                  final titleWidget = _HeroTitle(email: widget.email, isLoading: widget.isLoading);
+                  final snapshotWidget = _HeroSnapshot(
+                    total: widget.checkpoints.length,
+                    closed: closedCount,
+                    crowded: crowdedCount,
+                  );
 
           if (isWide) {
             return Row(
@@ -300,15 +382,19 @@ class _AdminHero extends StatelessWidget {
             );
           }
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              titleWidget,
-              const SizedBox(height: 20),
-              snapshotWidget,
-            ],
-          );
-        },
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleWidget,
+                    const SizedBox(height: 20),
+                    snapshotWidget,
+                  ],
+                );
+              },
+            ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -346,7 +432,7 @@ class _HeroTitle extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 isLoading ? 'Syncing Firestore' : 'Admin session active',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -356,14 +442,14 @@ class _HeroTitle extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Checkpoint\nOperations',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
             height: 1.1,
-            letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 8),
@@ -407,7 +493,7 @@ class _HeroSnapshot extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
       ),
       child: Column(
@@ -493,7 +579,7 @@ class _HeroStat extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontSize: 22,
             fontWeight: FontWeight.w900,
@@ -518,15 +604,15 @@ class _HeroStat extends StatelessWidget {
 
 class _SectionLabel extends StatelessWidget {
   final String title;
-  final String trailing;
-  final IconData trailingIcon;
-  final Color trailingColor;
+  final String? trailing;
+  final IconData? trailingIcon;
+  final Color? trailingColor;
 
   const _SectionLabel({
     required this.title,
-    required this.trailing,
-    required this.trailingIcon,
-    this.trailingColor = AdminColors.textSecondary,
+    this.trailing,
+    this.trailingIcon,
+    this.trailingColor,
   });
 
   @override
@@ -538,37 +624,38 @@ class _SectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AdminColors.textPrimary,
+                color: AdminColors.textPrimary(context),
                 letterSpacing: -0.2,
               ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: trailingColor.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(100),
-              border: Border.all(color: trailingColor.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(trailingIcon, size: 13, color: trailingColor),
-                const SizedBox(width: 5),
-                Text(
-                  trailing,
-                  style: TextStyle(
-                    color: trailingColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+          if (trailing != null && trailingIcon != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: trailingColor ?? AdminColors.textSecondary(context).withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(color: trailingColor ?? AdminColors.textSecondary(context).withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(trailingIcon, size: 13, color: trailingColor ?? AdminColors.textSecondary(context)),
+                  const SizedBox(width: 5),
+                  Text(
+                    trailing!,
+                    style: TextStyle(
+                      color: trailingColor ?? AdminColors.textSecondary(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -724,16 +811,24 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isCritical = data.label == 'Need Attention' && data.value != '--' && data.value != '0';
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isCritical ? data.color.withValues(alpha: 0.04) : AdminColors.surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AdminColors.border),
+        border: Border.all(
+          color: isCritical ? data.color.withValues(alpha: 0.6) : AdminColors.border(context),
+          width: isCritical ? 1.5 : 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: data.color.withValues(alpha: 0.06),
-            blurRadius: 16,
+            color: isCritical 
+                ? data.color.withValues(alpha: 0.15) 
+                : data.color.withValues(alpha: 0.06),
+            blurRadius: isCritical ? 20 : 16,
+            spreadRadius: isCritical ? 2 : 0,
             offset: const Offset(0, 6),
           ),
         ],
@@ -756,10 +851,10 @@ class _MetricTile extends StatelessWidget {
             children: [
               Text(
                 data.value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
-                  color: AdminColors.textPrimary,
+                  color: AdminColors.textPrimary(context),
                   height: 1,
                 ),
               ),
@@ -768,8 +863,8 @@ class _MetricTile extends StatelessWidget {
                 data.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AdminColors.textSecondary,
+                style: TextStyle(
+                  color: AdminColors.textSecondary(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -874,9 +969,9 @@ class _ActionTileState extends State<_ActionTile>
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AdminColors.surface(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AdminColors.border),
+            border: Border.all(color: AdminColors.border(context)),
             boxShadow: [
               BoxShadow(
                 color: widget.item.color.withValues(alpha: 0.07),
@@ -921,8 +1016,8 @@ class _ActionTileState extends State<_ActionTile>
                 widget.item.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AdminColors.textPrimary,
+                style: TextStyle(
+                  color: AdminColors.textPrimary(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
@@ -933,8 +1028,8 @@ class _ActionTileState extends State<_ActionTile>
                 widget.item.subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AdminColors.textSecondary,
+                style: TextStyle(
+                  color: AdminColors.textSecondary(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   height: 1.3,

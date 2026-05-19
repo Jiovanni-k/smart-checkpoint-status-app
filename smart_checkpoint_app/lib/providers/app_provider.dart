@@ -18,6 +18,14 @@ class AppProvider extends ChangeNotifier {
   bool get isAdmin => _currentUser?.isAdmin ?? false;
   bool get isSignedIn => _currentUser != null;
 
+  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode get themeMode => _themeMode;
+
+  void toggleTheme() {
+    _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
+
   Stream<List<Checkpoint>> get checkpointsStream =>
       _firestoreService.checkpointsStream;
 

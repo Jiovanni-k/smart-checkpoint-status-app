@@ -70,7 +70,7 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AdminColors.pageBg,
+      backgroundColor: AdminColors.pageBg(context),
       appBar: AppBar(
         title: const Text('Add via Coordinates'),
         flexibleSpace: Container(
@@ -130,10 +130,10 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'e.g. Huwwara Checkpoint',
                     prefixIcon: Icon(Icons.label_outline_rounded,
-                        color: AdminColors.textMuted, size: 20),
+                        color: AdminColors.textMuted(context), size: 20),
                   ),
                   maxLength: 50,
                   textCapitalization: TextCapitalization.words,
@@ -200,10 +200,10 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
         const SizedBox(height: 6),
         TextFormField(
           controller: _latController,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'e.g. 32.2211',
             prefixIcon: Icon(Icons.arrow_upward_rounded,
-                color: AdminColors.textMuted, size: 20),
+                color: AdminColors.textMuted(context), size: 20),
           ),
           keyboardType: const TextInputType.numberWithOptions(
               decimal: true, signed: true),
@@ -231,10 +231,10 @@ class _AddByCoordinatesScreenState extends State<AddByCoordinatesScreen> {
         const SizedBox(height: 6),
         TextFormField(
           controller: _lngController,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'e.g. 35.2544',
             prefixIcon: Icon(Icons.arrow_forward_rounded,
-                color: AdminColors.textMuted, size: 20),
+                color: AdminColors.textMuted(context), size: 20),
           ),
           keyboardType: const TextInputType.numberWithOptions(
               decimal: true, signed: true),
@@ -266,10 +266,10 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: AdminColors.textSecondary,
+        color: AdminColors.textSecondary(context),
         letterSpacing: 0.3,
       ),
     );
@@ -311,21 +311,21 @@ class _GradientButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isLoading)
-                  const SizedBox(
+                  SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AdminColors.surface(context),
                     ),
                   )
                 else if (icon != null)
-                  Icon(icon, color: Colors.white, size: 20),
+                  Icon(icon, color: AdminColors.surface(context), size: 20),
                 const SizedBox(width: 10),
                 Text(
                   label,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AdminColors.surface(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.1,
