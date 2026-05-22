@@ -36,6 +36,19 @@ class AdminScreen extends StatelessWidget {
         flexibleSpace: Container(
           decoration: const BoxDecoration(gradient: AdminColors.heroGradient),
         ),
+        actions: [
+          Consumer<AppProvider>(
+            builder: (context, provider, _) => IconButton(
+              icon: Icon(
+                provider.themeMode == ThemeMode.dark
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+              ),
+              tooltip: 'Toggle Theme',
+              onPressed: provider.toggleTheme,
+            ),
+          ),
+        ],
       ),
       body: StreamBuilder<List<Checkpoint>>(
         stream: provider.checkpointsStream,

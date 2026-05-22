@@ -84,6 +84,19 @@ class _AdminOverrideScreenState extends State<AdminOverrideScreen> {
         flexibleSpace: Container(
           decoration: const BoxDecoration(gradient: AdminColors.heroGradient),
         ),
+        actions: [
+          Consumer<AppProvider>(
+            builder: (context, provider, _) => IconButton(
+              icon: Icon(
+                provider.themeMode == ThemeMode.dark
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+              ),
+              tooltip: 'Toggle Theme',
+              onPressed: provider.toggleTheme,
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -212,7 +225,7 @@ class _AdminOverrideScreenState extends State<AdminOverrideScreen> {
             '$checkpointName · $direction → ${newStatus.label}',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          duration: const Duration(seconds: 5),
+          duration: const Duration(seconds: 10),
           action: SnackBarAction(
             label: 'Undo',
             textColor: const Color(0xFF86EFAC),

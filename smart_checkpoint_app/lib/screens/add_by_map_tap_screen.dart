@@ -8,7 +8,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
 import '../services/firestore_service.dart';
+import '../providers/app_provider.dart';
 import '../themes/app_theme.dart';
 
 class AddByMapTapScreen extends StatefulWidget {
@@ -114,6 +116,19 @@ class _AddByMapTapScreenState extends State<AddByMapTapScreen> {
         flexibleSpace: Container(
           decoration: const BoxDecoration(gradient: AdminColors.heroGradient),
         ),
+        actions: [
+          Consumer<AppProvider>(
+            builder: (context, provider, _) => IconButton(
+              icon: Icon(
+                provider.themeMode == ThemeMode.dark
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+              ),
+              tooltip: 'Toggle Theme',
+              onPressed: provider.toggleTheme,
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
