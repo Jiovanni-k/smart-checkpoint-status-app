@@ -4,7 +4,7 @@
 //  - Styled cards with colored left-border accent
 //  - Segmented pill selector (Open / Crowded / Closed) replacing raw DropdownButton
 //  - Save indicator per-row during Firestore write
-//  - Snackbar with undo action (5-second window)
+//  - Snackbar with undo action (10-second window)
 //  - Fully responsive for iPhone screens
 
 import 'package:flutter/material.dart';
