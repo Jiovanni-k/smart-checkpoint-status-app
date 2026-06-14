@@ -21,17 +21,24 @@ class SmartCheckpointApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => AppProvider(),
-      child: MaterialApp(
-        title: 'Smart Checkpoint',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme, // REPLACE the old ThemeData block with this
-        routes: {
-          '/': (_) => const AuthGate(),
-          '/login': (_) => const LoginScreen(), // ADD this route
-          '/home': (_) => const HomeScreen(),
-          '/admin': (_) => const AdminScreen(),
-        },
-        initialRoute: '/',
+      child: Consumer<AppProvider>(
+        builder: (context, provider, _) => MaterialApp(
+          title: 'Smart Checkpoint',
+          debugShowCheckedModeBanner: false,
+          themeMode: provider.themeMode,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          builder: (context, child) {
+            return child ?? const SizedBox();
+          },
+          routes: {
+            '/': (_) => const AuthGate(),
+            '/login': (_) => const LoginScreen(),
+            '/home': (_) => const HomeScreen(),
+            '/admin': (_) => const AdminScreen(),
+          },
+          initialRoute: '/',
+        ),
       ),
     );
   }

@@ -12,20 +12,15 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
-    // Checkpoints: admins create/delete, all signed-in users can update status fields only
+    // Checkpoints: admins create/update/delete; regular users read-only
     match /checkpoints/{checkpointId} {
       allow read: if isSignedIn();
-      allow create, delete: if isAdmin();
-      allow update: if isSignedIn() && (
-        isAdmin() ||
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['entranceStatus', 'exitStatus', 'lastUpdatedBy', 'lastUpdatedAt'])
-      );
+      allow create, update, delete: if isAdmin();
 
-      // Status history log subcollection (standout feature — append-only for all users)
+      // Status history log subcollection (standout feature — admin writes, all read)
       match /history/{historyId} {
         allow read: if isSignedIn();
-        allow create: if isSignedIn();
+        allow create: if isAdmin();
       }
     }
 
